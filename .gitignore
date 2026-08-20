@@ -2,6 +2,7 @@
 data/
 checkpoints/
 hf_model/
+hf_dataset/*.parquet
 __pycache__/
 *.pyc
 .DS_Store

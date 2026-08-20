@@ -31,6 +31,12 @@ nothing but the forest beat, and the one method that did) published on Hugging F
 and X-learner aren't published as models since they lost to the baseline on both targets —
 their numbers stay in the honest record, just not offered as something to deploy.
 
+The Gate 0 synthetic benchmark — the one dataset in this project that's actually mine to
+publish, since Criteo's real data isn't — is also on Hugging Face:
+[Bauxitiego/uplift-modeling-synthetic-benchmark](https://huggingface.co/datasets/Bauxitiego/uplift-modeling-synthetic-benchmark),
+100,000 rows with a known, closed-form ground-truth treatment effect included as a column.
+Useful for validating any uplift-modeling implementation, not just this one.
+
 ## What this proves, and what it doesn't
 
 S/T/X meta-learners are Künzel et al. 2019's framework; causal forests are Athey & Wager
