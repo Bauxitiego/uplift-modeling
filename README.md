@@ -25,6 +25,12 @@ conversion) but consistent in direction, at a real cost (500-700s of training vs
 the other three combined). See [`notes/GATE4.md`](notes/GATE4.md) for the full numbers and
 the honest read on when that cost is worth paying.
 
+Trained S-learner and causal forest models (the two ends of the finding — the baseline
+nothing but the forest beat, and the one method that did) published on Hugging Face:
+[Bauxitiego/uplift-modeling](https://huggingface.co/Bauxitiego/uplift-modeling). T-learner
+and X-learner aren't published as models since they lost to the baseline on both targets —
+their numbers stay in the honest record, just not offered as something to deploy.
+
 ## What this proves, and what it doesn't
 
 S/T/X meta-learners are Künzel et al. 2019's framework; causal forests are Athey & Wager
