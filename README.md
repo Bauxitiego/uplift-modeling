@@ -29,7 +29,7 @@ between 4 s and 10 s.
 A possible reason for the T-learner result is the size of the control group. Only 15% of the
 users were not shown the advert, therefore the control model was trained with about 450,000 rows
 and the treated model with 2.55 million. The full numbers are in
-[`notes/GATE2_3.md`](notes/GATE2_3.md) and [`notes/GATE4.md`](notes/GATE4.md).
+[`notes/03-meta-learners.md`](notes/03-meta-learners.md) and [`notes/04-causal-forest.md`](notes/04-causal-forest.md).
 
 ## Method
 

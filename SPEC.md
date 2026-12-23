@@ -1,83 +1,40 @@
-# uplift-modeling
+# Uplift modeling: design
 
-## What this is
+## Purpose
 
-Heterogeneous treatment effect estimation (uplift modeling) on real randomized ad-exposure
-data: given a treatment (shown an ad, or not) and an outcome (converted, or not), predict
-*which users* respond to the treatment, not just whether the treatment works on average.
-Validated first against synthetic data with a known ground-truth effect, then applied to
-Criteo's real 13.98M-row uplift benchmark.
+The purpose of this project is to estimate which users respond to an advert. A model that predicts conversions does not answer
+this question, because some users would convert without seeing the advert. The quantity of interest is the difference between
+both situations for each user, known as the conditional average treatment effect (CATE).
 
-## Why this exists
+This effect cannot be observed, because the same user cannot both see the advert and not see it. The predictions on real data
+can therefore not be compared with a correct value for each user, and this determines the design of the validation.
 
-Fills a real gap, not a quantum-computing one. The other three projects on this account are
-all deep learning applied to a quantum-computing-flavored problem. This one is deliberately
-different: causal inference and experimentation is a completely unrepresented area of the
-portfolio, and it happens to be the actual discipline behind Diego's day job in ad tech.
-That overlap is the point. Most candidates can't point to lived professional expertise behind
-a causal-inference portfolio piece; this one is provably not performative.
+## Previous work
 
-## Honest novelty ceiling
-
-Meta-learners (S-learner, T-learner, X-learner) are Künzel et al. 2019's framework. Causal
-forests, if attempted as an extension, are Athey & Wager 2019's method, most commonly
-reached via the `econml` library rather than reimplemented (honest splitting and
-out-of-bag effect estimation are easy to get subtly wrong from scratch, unlike a metric or a
-decode step). Nothing architecturally new here.
-
-What's mine: implementing the meta-learners directly rather than calling a pre-built uplift
-library, and being rigorous about validation on a problem where validation is structurally
-hard. The fundamental problem of causal inference is that you never observe both potential
-outcomes for the same unit, so there is no per-individual ground truth to check predictions
-against on real data. That's the actual difficulty this project has to face honestly, not
-optimizer tuning or architecture search.
+The S, T and X-learners were described by Künzel et al. (2019), and causal forests by Athey and Wager (2019). None of the methods
+is new. The three learners were implemented in this repository. The causal forest is taken from the `econml` library, because
+its method for dividing the data is difficult to implement correctly.
 
 ## Data
 
-- **Synthetic**: generated with a known, closed-form conditional average treatment effect
-  (CATE), used exclusively to check the meta-learners actually recover a true effect before
-  they're trusted on data where nobody can check.
-- **Real**: `criteo/criteo-uplift` on Hugging Face. Verified live (20 Aug 2026): 13,979,592
-  rows, features f0-f11 (anonymized, continuous), `treatment`, `conversion`, `visit`,
-  `exposure`. From an actual randomized incrementality test run by Criteo, released at the
-  AdKDD 2018 workshop. This is the standard real benchmark in the uplift-modeling literature,
-  not a toy dataset assembled for this project.
+- **Synthetic data**, generated with a known effect. It is used only to verify that the methods recover it.
+- **Real data**, the Criteo uplift dataset ([`criteo/criteo-uplift`](https://huggingface.co/datasets/criteo/criteo-uplift)). It has
+  13,979,592 rows from a randomised experiment and was released at the AdKDD 2018 workshop. The columns are 12 anonymous features
+  (`f0` to `f11`), `treatment`, `conversion`, `visit` and `exposure`.
 
 ## Method
 
-1. Synthetic ground-truth check: generate data where the true CATE is a known function of
-   covariates, fit S/T/X-learners, measure how well predicted CATE tracks true CATE (e.g.
-   correlation, or a PEHE-style error metric where ground truth is available).
-2. Real-data balance check: before trusting Criteo's "randomized" label, verify covariate
-   balance between treatment and control arms directly - a real, standard causal-inference
-   sanity check, not assumed from the dataset description.
-3. Classical baseline on real data: naive single model with treatment as a feature (closest
-   thing to an S-learner done carelessly), evaluated via the Qini curve - the standard
-   uplift-modeling metric, since there's no individual ground truth to score against directly
-   on real data. This is the floor.
-4. T-learner and X-learner on real data, same Qini-curve evaluation against the baseline.
-5. Optional extension, stated upfront as optional: causal forest via `econml`, same
-   evaluation, only attempted after 1-4 give a complete, honestly-reported result on their
-   own.
-6. Report: where predicted heterogeneity is real and exploitable (a meaningfully non-flat
-   Qini curve, holding up on held-out data) versus where it collapses to noise, with the
-   practical read - who's worth targeting, who isn't - stated plainly.
+1. The three learners are trained with the synthetic data and the estimated effect is compared with the real one.
+2. The randomisation of the Criteo data is verified by comparing the features of the treated and control groups.
+3. The S-learner is evaluated on the real data with the Qini coefficient, and its result is the baseline.
+4. The T-learner and the X-learner are evaluated in the same way.
+5. The causal forest is evaluated with the same division of the data.
 
-## Gates
+The results of each step are in the following files:
 
-- **Gate 0** - synthetic validation: meta-learners recover a known synthetic CATE reasonably
-  well. This has to pass before real data is trusted at all.
-- **Gate 1** - real data verified: Criteo data loads, covariate balance confirmed between
-  treatment and control (the actual check that "randomized" claims are true), features and
-  labels behave as documented.
-- **Gate 2** - classical baseline on real data: naive single-model Qini curve, the number
-  everything else has to beat.
-- **Gate 3** - T-learner and X-learner beat the baseline on real data, or honestly don't -
-  reported either way, family/segment-level if the pooled number would be misleading.
-- **Gate 4** (optional) - causal forest via econml, same evaluation.
-
-## What "done" looks like
-
-Repo public on GitHub, one blog post, honest report on where heterogeneity is real in this
-data and where it isn't. Same publication shape as the other three projects: real data,
-stated novelty ceiling, gates, negative results kept in the record rather than dropped.
+| Step | File |
+|---|---|
+| 1 | [`notes/01-synthetic-validation.md`](notes/01-synthetic-validation.md) |
+| 2 | [`notes/02-criteo-balance.md`](notes/02-criteo-balance.md) |
+| 3 and 4 | [`notes/03-meta-learners.md`](notes/03-meta-learners.md) |
+| 5 | [`notes/04-causal-forest.md`](notes/04-causal-forest.md) |
