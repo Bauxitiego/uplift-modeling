@@ -1,71 +1,74 @@
-# Uplift Modeling
+# Uplift modeling
 
-Heterogeneous treatment effect estimation on real randomized ad-exposure data —
-[Criteo's uplift benchmark](https://huggingface.co/datasets/criteo/criteo-uplift),
-13,979,592 rows from an actual randomized incrementality test, released at the AdKDD 2018
-workshop. Given a treatment (shown an ad, or not) and an outcome (visited, converted, or
-not), the question isn't whether the treatment works on average — it's *who* it works on.
-See [`SPEC.md`](SPEC.md) for the full honest-novelty statement and gates, and
-[`notes/`](notes/) for the per-gate results.
+This project estimates which users respond to an advert. In order to do that, four methods are
+compared on the [Criteo uplift dataset](https://huggingface.co/datasets/criteo/criteo-uplift),
+which contains 13,979,592 rows from a randomised advertising experiment and was released at the
+AdKDD 2018 workshop. Each row says whether a user was assigned to see the advert, and whether
+that user later visited the site or converted.
 
-## Result, stated plainly
+## Results
 
-Real, substantial heterogeneity exists in this data — every method tested beats random
-targeting by roughly 10x on both outcomes measured (`visit` and `conversion`). But the
-methods split into two different stories:
+Three million rows were used for training and one million were held out for testing. The methods
+were compared using the Qini coefficient. A higher value means that the method ranks first the
+users who respond more to the advert.
 
-**Meta-learners (T-learner, X-learner) don't beat the naive S-learner baseline.** Neither
-does on either outcome. X-learner does recover ground T-learner loses, exactly the direction
-the theory predicts, but it only ties the baseline. Likely reason: the meta-learner
-framework's advantage needs a base learner weak enough to miss treatment interactions in a
-shared model, and XGBoost with 3M rows doesn't have that problem here.
+| Method | Visit | Conversion |
+|---|---|---|
+| S-learner (baseline) | 2938.00 | 337.96 |
+| T-learner | 2803.43 | 315.67 |
+| X-learner | 2938.39 | 319.43 |
+| Causal forest | 2991.39 | 350.78 |
+| Random targeting | 188.69 | -7.78 |
 
-**Causal forest does beat the baseline, on both outcomes** — modest (+1.8% visit, +3.8%
-conversion) but consistent in direction, at a real cost (500-700s of training vs 4-10s for
-the other three combined). See [`notes/GATE4.md`](notes/GATE4.md) for the full numbers and
-the honest read on when that cost is worth paying.
+All the methods rank users much better than random targeting. However, the T-learner and the
+X-learner do not improve on the S-learner, the simplest of the four. The causal forest is the
+only method above the baseline on both outcomes: 1.8% on visits and 3.8% on conversions. Its
+training took 518 s and 713 s for the two outcomes, while the other three methods together took
+between 4 s and 10 s.
 
-Trained S-learner and causal forest models (the two ends of the finding — the baseline
-nothing but the forest beat, and the one method that did) published on Hugging Face:
-[Bauxitiego/uplift-modeling](https://huggingface.co/Bauxitiego/uplift-modeling). T-learner
-and X-learner aren't published as models since they lost to the baseline on both targets —
-their numbers stay in the honest record, just not offered as something to deploy.
+A possible reason for the T-learner result is the size of the control group. Only 15% of the
+users were not shown the advert, therefore the control model was trained with about 450,000 rows
+and the treated model with 2.55 million. The full numbers are in
+[`notes/GATE2_3.md`](notes/GATE2_3.md) and [`notes/GATE4.md`](notes/GATE4.md).
 
-The Gate 0 synthetic benchmark — the one dataset in this project that's actually mine to
-publish, since Criteo's real data isn't — is also on Hugging Face:
-[Bauxitiego/uplift-modeling-synthetic-benchmark](https://huggingface.co/datasets/Bauxitiego/uplift-modeling-synthetic-benchmark),
-100,000 rows with a known, closed-form ground-truth treatment effect included as a column.
-Useful for validating any uplift-modeling implementation, not just this one.
+## Method
 
-## What this proves, and what it doesn't
+The real effect of an advert on one person cannot be observed, because the same person cannot
+both see it and not see it. For this reason, every method was first tested on synthetic data
+where the effect is known. The Qini implementation has its own tests.
 
-S/T/X meta-learners are Künzel et al. 2019's framework; causal forests are Athey & Wager
-2019's method, reached here via `econml` rather than reimplemented — honest splitting and
-out-of-bag effect estimation are real algorithmic subtleties worth trusting to a maintained
-implementation. Nothing architecturally new in either.
+The S, T and X-learners (Künzel et al., 2019) were implemented in this repository with XGBoost as
+the base model. The causal forest (Athey and Wager, 2019) comes from the `econml` library. None of
+these methods is new.
 
-What's here: the meta-learners implemented directly rather than called from a pre-built
-uplift library, validated first against synthetic data with a known ground-truth effect
-(Gate 0) before being trusted on real data where — by the fundamental problem of causal
-inference — no individual ground truth is ever available to check against. The Qini curve,
-the metric used for all real-data evaluation, was itself verified correct with dedicated
-tests before being relied on as the only judge.
+## Limitations
 
-## Reproduce it
+Only one dataset and one train and test split were used, and no confidence intervals were
+calculated. The difference between the causal forest and the baseline is small and could change
+with another split.
+
+## How to run it
 
 ```bash
 python3.12 -m venv .venv && ./.venv/bin/pip install -r requirements.txt
 
-./.venv/bin/python scripts/gate0_synthetic_validation.py   # Gate 0: known-ground-truth check
+./.venv/bin/python scripts/gate0_synthetic_validation.py   # check on synthetic data
 ./.venv/bin/pytest tests/                                   # metric correctness tests
 
-./.venv/bin/python scripts/cache_criteo.py                  # pulls the 14M-row real dataset
-./.venv/bin/python scripts/gate1_balance_check.py            # Gate 1: randomization verified
-./.venv/bin/python scripts/gate2_3_real_data.py               # Gate 2+3: baseline, T/X-learner
-./.venv/bin/python scripts/gate4_causal_forest.py               # Gate 4: causal forest
+./.venv/bin/python scripts/cache_criteo.py                  # downloads the Criteo dataset
+./.venv/bin/python scripts/gate1_balance_check.py            # randomisation check
+./.venv/bin/python scripts/gate2_3_real_data.py               # S, T and X-learner
+./.venv/bin/python scripts/gate4_causal_forest.py               # causal forest
 ```
+
+## Models and data
+
+The S-learner and causal forest models are on
+[Hugging Face](https://huggingface.co/Bauxitiego/uplift-modeling). The
+[synthetic dataset](https://huggingface.co/datasets/Bauxitiego/uplift-modeling-synthetic-benchmark)
+is published as well. It has 100,000 rows and includes the true effect as a column.
 
 ## License
 
-Apache 2.0 for code. The Criteo dataset is released for research use — see the
-[dataset card](https://huggingface.co/datasets/criteo/criteo-uplift) for its own terms.
+The code is under Apache 2.0. The Criteo dataset has its own terms, described in its
+[dataset card](https://huggingface.co/datasets/criteo/criteo-uplift).
