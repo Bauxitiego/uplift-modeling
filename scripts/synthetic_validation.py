@@ -1,9 +1,4 @@
-"""Gate 0: do the meta-learners recover a known treatment effect?
-
-Everything downstream depends on this. If S/T/X-learners can't recover tau(x) here, where
-tau(x) is known exactly, there's no reason to trust anything they say on real data, where it
-isn't.
-"""
+"""Verify that the S, T and X-learners recover a known treatment effect on synthetic data."""
 import sys
 from pathlib import Path
 
@@ -44,8 +39,7 @@ def main():
         corr = float(np.corrcoef(tau_hat, test.tau)[0, 1])
         print(f"{name:<12} {error:>8.3f} {corr:>26.3f}")
 
-    # Reference point: PEHE of "predict the average effect for everyone" - the floor a
-    # learner needs to beat to be adding anything beyond knowing the ATE.
+    # Reference: error of predicting the mean effect for all the users.
     naive = np.full_like(test.tau, train.Y[train.W == 1].mean() - train.Y[train.W == 0].mean())
     print(f"{'ATE-only':<12} {pehe(naive, test.tau):>8.3f} {'n/a (constant)':>26}")
 

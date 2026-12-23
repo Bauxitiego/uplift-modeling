@@ -1,5 +1,4 @@
-"""Pull criteo/criteo-uplift once, cache as a local parquet file. 13.98M rows, ~20s to
-generate from the HF dataset builder - fast enough to not need re-fetching per script run."""
+"""Download criteo/criteo-uplift (13.98M rows) and save it as a local parquet file."""
 import sys
 from pathlib import Path
 

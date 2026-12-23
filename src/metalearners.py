@@ -1,10 +1,7 @@
-"""S, T and X meta-learners (Kunzel et al. 2019), implemented directly rather than pulled
-from an uplift library - the point of this project is understanding what each stage actually
-does, not calling a function that already does it.
+"""S, T and X-learners (Künzel et al., 2019).
 
-All three wrap an arbitrary sklearn-style regressor/classifier as the base learner, since
-that's the actual "meta" in meta-learner: the strategy for combining base models is what
-differs, not the base model itself.
+Each one combines base models with the interface of scikit-learn. The base model is a
+parameter.
 """
 from __future__ import annotations
 
@@ -18,12 +15,9 @@ from sklearn.linear_model import LogisticRegression
 
 @dataclass
 class SLearner:
-    """One model, treatment as a feature. Predicts Y under W=1 and W=0 for the same X by
-    changing only the treatment column, and takes the difference. The naive approach: if the
-    base learner regularizes the treatment column's coefficient toward zero (easy for a
-    tree-based model to do implicitly, by rarely splitting on one column among many), the
-    S-learner can under-estimate real heterogeneity. Kept as the floor baseline for exactly
-    this reason.
+    """One model with the treatment as a feature. The effect is the difference between the
+    predictions with W=1 and W=0. If the base model gives little importance to the treatment
+    column, the effect can be underestimated. It is used as the baseline.
     """
     make_model: Callable[[], object]
     model: object = None
@@ -42,11 +36,9 @@ class SLearner:
 
 @dataclass
 class TLearner:
-    """Two separate models, one fit only on treated units, one only on control units. Each
-    model never sees the other arm, so it can't implicitly discount the treatment effect the
-    way an S-learner's shared model can - but each model also has less data than the S-learner
-    (only its own arm), which costs precision when treated/control samples are limited or
-    unbalanced.
+    """One model for the treated users and another one for the control users. Each model is
+    trained with less data than the S-learner, which can be a problem when one group is
+    small.
     """
     make_model: Callable[[], object]
     model1: object = None
@@ -63,13 +55,10 @@ class TLearner:
 
 @dataclass
 class XLearner:
-    """Kunzel et al. 2019. Stage 1 is a T-learner. Stage 2 imputes each unit's individual
-    treatment effect using the OTHER arm's stage-1 model (treated units: observed Y minus
-    what the control model would have predicted; control units: what the treated model would
-    have predicted minus observed Y), then fits a model to each imputed-effect set. Stage 3
-    blends the two stage-2 models by estimated propensity, so the blend leans on whichever
-    stage-2 model was fit on more data in that region of covariate space - the specific fix
-    for T-learner's imbalanced-arms weakness.
+    """Künzel et al. (2019). The first stage is a T-learner. In the second stage, the effect
+    of each user is estimated with the model of the other group, and one model is trained
+    with the effects of each group. In the third stage, both models are combined with the
+    estimated propensity. This gives more weight to the model based on the larger group.
     """
     make_model: Callable[[], object]
     model1: object = None
@@ -95,7 +84,7 @@ class XLearner:
         g = self.propensity_model.predict_proba(X)[:, 1]
         tau1 = self.tau1_model.predict(X)
         tau0 = self.tau0_model.predict(X)
-        # g is P(treated). Blend toward the model fit on the arm with MORE data in this
-        # region: where treatment is likely (g large), the control-side model (tau0, fit
-        # on the smaller control sample there) gets less weight, and vice versa.
+        # g is P(treated). When g is large, the model trained with the control users (tau0)
+        # has more weight, because its effects were estimated with the outcome model of the
+        # treated group, which has more data.
         return g * tau0 + (1 - g) * tau1

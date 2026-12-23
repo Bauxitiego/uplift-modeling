@@ -1,9 +1,6 @@
-"""Gate 4 (optional): causal forest, via econml rather than reimplemented - honest splitting
-and out-of-bag effect estimation are real algorithmic subtleties, not the kind of thing worth
-risking a from-scratch bug on when a maintained implementation exists.
+"""Evaluate the causal forest of econml on the Criteo data.
 
-Same seed, same train/test split, same targets as gate2_3_real_data.py, so the comparison is
-direct rather than approximate.
+The seed, the division of the data and the targets are the same as in run_meta_learners.py.
 """
 import sys
 import time

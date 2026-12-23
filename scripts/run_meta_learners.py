@@ -1,15 +1,11 @@
-"""Gate 2 + 3: classical baseline, then T-learner and X-learner, on real Criteo data.
+"""Evaluate the S, T and X-learners on the Criteo data.
 
-Target is `visit` (4.7% base rate), not `conversion` (0.29%). This is a deliberate choice,
-not the path of least resistance: conversion is the real business objective, but at a 0.29%
-base rate the noise in any held-out Qini estimate swamps the signal before any method gets a
-fair hearing. Visit is the outcome the uplift-modeling literature on this exact dataset
-converges on for the same reason. Conversion is worth a documented attempt regardless -
-whether it's usable at all is itself the honest finding, not assumed away.
+The default target is `visit`, because `conversion` is much less frequent (0.29% of the
+users, compared with 4.7%) and its Qini coefficient has more noise. Both targets are
+reported.
 
-XGBoost, not sklearn's GradientBoostingRegressor - the same meta-learner classes work with
-any sklearn-style regressor, and XGBoost is the only one of the two that finishes on
-millions of rows in a reasonable time.
+XGBoost is used as the base model. The GradientBoostingRegressor of scikit-learn would take
+too long with millions of rows.
 """
 import sys
 import time
@@ -69,11 +65,10 @@ def run(target: str):
         results[name] = qini
         print(f"{name:<22} qini_coefficient={qini:>12.2f}   ({elapsed:.0f}s)")
 
-    # A random score is the honest floor: any learner should beat targeting a random subset
-    # of the same size, or it isn't adding anything real.
+    # Reference: random order of the users.
     random_score = rng.normal(size=len(X_te))
     random_qini = qini_coefficient(Y_te, W_te, random_score)
-    print(f"{'random targeting':<22} qini_coefficient={random_qini:>12.2f}   (reference floor)")
+    print(f"{'random targeting':<22} qini_coefficient={random_qini:>12.2f}   (reference)")
     results["random"] = random_qini
     return results
 

@@ -1,11 +1,5 @@
-"""Retrain the two ends of the honest result - S-learner (the baseline nothing beat except
-causal forest) and CausalForest (the one method that did) - and save them for publishing.
-Same seed, same split as the reported numbers, so what's published matches what's reported.
-
-Skips X-learner and T-learner: they lost to the baseline on both targets, so publishing them
-as reusable artifacts would suggest they're worth deploying, which the results say they
-aren't. The repo and blog post keep their numbers in the honest record; the model repo
-publishes what's actually worth someone loading and using.
+"""Train the S-learner and the causal forest again and save them for publication. The seed
+and the division of the data are the same as in the reported results.
 """
 import sys
 import time

@@ -1,10 +1,9 @@
-"""Two different evaluation regimes, because synthetic and real data can answer different
-questions. On synthetic data the true effect is known, so PEHE is a direct error metric. On
-real data nobody ever observes both potential outcomes for the same unit - that's the
-fundamental problem of causal inference, not a data-quality gap - so there is no per-unit
-target to score against. The Qini curve is what the uplift literature uses instead: it
-checks whether ranking units by predicted effect actually concentrates the real, aggregate
-incremental outcome into the top of the ranking, using only group-level outcomes.
+"""Measures for synthetic and real data.
+
+With synthetic data the effect of each user is known, and PEHE measures the error directly.
+With real data it is not known. In that case, the Qini curve measures if the users with a
+higher predicted effect give a larger increase of the outcome, using only the results of the
+groups.
 """
 from __future__ import annotations
 
@@ -12,19 +11,18 @@ import numpy as np
 
 
 def pehe(tau_hat: np.ndarray, tau_true: np.ndarray) -> float:
-    """Precision in Estimating Heterogeneous Effects. Only usable when tau_true is known,
-    which on real data it never is - this is a synthetic-data-only metric, Gate 0's metric."""
+    """Precision in Estimating Heterogeneous Effects. It needs the known effect (tau_true),
+    so it is only used with synthetic data.
+    """
     return float(np.sqrt(np.mean((tau_hat - tau_true) ** 2)))
 
 
 def qini_curve(y: np.ndarray, w: np.ndarray, score: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Rank units by predicted uplift score, descending. At each cutoff, compare the treated
-    outcomes actually observed in the top-k against what the control outcomes in the top-k
-    would project to if scaled up to the treated group's size - the incremental outcome
-    attributable to treating exactly this top-k, estimated without needing individual
-    counterfactuals.
+    """Order the users by the predicted effect. For each number of users k, compare the
+    outcomes of the treated users in the first k with the outcomes of the control users,
+    scaled to the size of the treated group.
 
-    Returns (population_fraction, cumulative_incremental_outcome), both length n.
+    Returns (population_fraction, cumulative_incremental_outcome), both of length n.
     """
     order = np.argsort(-score)
     y, w = y[order], w[order]
@@ -44,10 +42,10 @@ def qini_curve(y: np.ndarray, w: np.ndarray, score: np.ndarray) -> tuple[np.ndar
 
 
 def qini_coefficient(y: np.ndarray, w: np.ndarray, score: np.ndarray) -> float:
-    """Area between the Qini curve and the random-targeting diagonal (the line from (0,0) to
-    (1, qini[-1])), normalised by population size. Positive means the ranking concentrates
-    real incremental outcome better than treating a random subset of the same size would;
-    zero or negative means the score carries no useful information about who to target."""
+    """Area between the Qini curve and the line of random targeting, from (0, 0) to (1,
+    qini[-1]), divided by the number of users. A positive value means that the order is
+    better than a random one.
+    """
     fractions, qini = qini_curve(y, w, score)
     curve_area = np.trapezoid(qini, fractions)
     diagonal_area = 0.5 * qini[-1]

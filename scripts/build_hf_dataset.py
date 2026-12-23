@@ -1,9 +1,5 @@
-"""Build the synthetic ground-truth dataset for publishing - not Criteo's data (not mine to
-redistribute, and already published at its source), but the synthetic benchmark this repo
-generated for Gate 0. Datasets with a genuinely known individual treatment effect are rare in
-this field, since real data never has one by the fundamental problem of causal inference -
-this is useful to someone else validating their own meta-learner implementation the same way
-Gate 0 validated these ones.
+"""Build the synthetic dataset for publication. The treatment effect of each row is known,
+so it can be used to test other implementations. The Criteo data is not included.
 """
 import sys
 from pathlib import Path

@@ -1,11 +1,8 @@
-"""Gate 1: is the Criteo data actually randomized, checked directly rather than assumed from
-the dataset description.
+"""Verify the randomisation of the Criteo data.
 
-A randomized treatment assignment means treatment and control groups should look the same on
-every covariate on average - any real difference is either an unlucky draw (expected to be
-small at 14M rows) or evidence the assignment isn't what it's claimed to be. Standardized
-mean difference (SMD) is the standard check: (mean1 - mean0) / pooled_std, with |SMD| > 0.1
-conventionally flagged as a real imbalance in the causal inference literature.
+With a random assignment, the treated and control groups should have similar features. This
+is measured with the standardised mean difference, (mean1 - mean0) / pooled_std. A value
+above 0.1 is commonly considered an imbalance.
 """
 import sys
 from pathlib import Path
@@ -45,8 +42,8 @@ def main():
     for f in FEATURES:
         a, b = treated[f].to_numpy(), control[f].to_numpy()
         smd = standardized_mean_diff(a, b)
-        # Welch's t-test: does not assume equal variance between arms, the safer default
-        # when arm sizes are unequal (85/15 treatment ratio here).
+        # Welch's t-test does not assume equal variances, and the groups have different
+        # sizes (85% and 15%).
         _, p = stats.ttest_ind(a, b, equal_var=False)
         flag = "IMBAL" if abs(smd) > 0.1 else ""
         worst_smd = max(worst_smd, abs(smd))
@@ -54,7 +51,7 @@ def main():
 
     print()
     print(f"worst |SMD| across all 12 features: {worst_smd:.4f}  "
-          f"({'PASS, all under 0.1' if worst_smd <= 0.1 else 'FAIL, real imbalance found'})")
+          f"({'all under 0.1' if worst_smd <= 0.1 else 'imbalance found'})")
 
 
 if __name__ == "__main__":

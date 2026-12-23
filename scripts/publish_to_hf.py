@@ -1,7 +1,6 @@
-"""Push the trained S-learner and CausalForest models (visit + conversion) to the Hugging
-Face Hub. Only these two: T-learner and X-learner lost to the baseline on both targets, so
-publishing them as reusable artifacts would suggest they're worth deploying, which the
-results say they aren't.
+"""Upload the S-learner and causal forest models to the Hugging Face Hub, with the card in
+model_card.md. The T-learner and the X-learner are not published, because they do not
+improve on the S-learner.
 
 Usage:
     python scripts/publish_to_hf.py --dry-run
@@ -31,47 +30,44 @@ datasets:
   - criteo/criteo-uplift
 ---
 
-# Uplift models: S-learner baseline and causal forest
+# Uplift models: S-learner and causal forest
 
-Trained on [Criteo's uplift benchmark](https://huggingface.co/datasets/criteo/criteo-uplift),
-13,979,592 rows from a real randomized ad-exposure incrementality test. Full writeup and
-every gate: [github.com/Bauxitiego/uplift-modeling](https://github.com/Bauxitiego/uplift-modeling).
+These models estimate which users respond to an advert. They were trained with the
+[Criteo uplift dataset](https://huggingface.co/datasets/criteo/criteo-uplift), which contains 13,979,592 rows
+from a randomised advertising experiment. The code and the complete results are on
+[GitHub](https://github.com/Bauxitiego/uplift-modeling).
 
-Only two of the four methods evaluated are published here. T-learner and X-learner lost to
-the naive S-learner baseline on both targets tested - publishing them as ready-to-use
-artifacts would imply they're worth deploying, which the results say they aren't. S-learner
-(the baseline nothing but the causal forest beat) and CausalForest (the one method that did)
-are the two ends of the actual finding.
+Four methods were compared in the project, and two of them are published here. The S-learner is the baseline, and
+the causal forest is the only method that improved on it for both outcomes. The T-learner and the X-learner are
+not included.
 
-## Results these models produced
+## Results
 
-| method | visit (qini) | conversion (qini) |
+The methods were compared using the Qini coefficient. A higher value means that the method ranks first the users
+who respond more to the advert.
+
+| Method | Visit | Conversion |
 |---|---|---|
 | S-learner | 2938.00 | 337.96 |
-| CausalForest | **2991.39** | **350.78** |
-| random targeting | 188.69 | -7.78 |
+| Causal forest | 2991.39 | 350.78 |
+| Random targeting | 188.69 | -7.78 |
 
-3M training rows, 1M held out, same split for both methods. Causal forest beats the baseline
-on both targets - modestly (+1.8% visit, +3.8% conversion), but real and consistent in
-direction - at a real cost: 500-700s to train against 4s for the S-learner.
+Three million rows were used for training and one million for testing, with the same split for all the methods.
+The causal forest is 1.8% above the S-learner on visits and 3.8% on conversions. Its training took between 500 s
+and 700 s, compared with 4 s for the S-learner.
 
-## Loading a model
+## Usage
 
-**S-learner**: plain XGBoost, saved in XGBoost's own native format. No pickle, nothing to
-disclose about trust.
+The S-learner is an XGBoost model saved in the format of that library:
 
 ```python
 from xgboost import XGBRegressor
 model = XGBRegressor()
 model.load_model("s_learner_visit/model.json")
-# tau_hat(x) = model.predict(x with treatment=1) - model.predict(x with treatment=0)
+# effect = prediction with treatment=1 minus prediction with treatment=0
 ```
 
-**CausalForest**: `joblib`, not a safer format - checked directly, econml's CausalForest has
-Cython-based tree internals that `skops` cannot reconstruct (its `Tree.__cinit__` needs
-constructor arguments skops has no way to supply). This is the one model in this repo that
-needs a trusted-source caveat on load. Only load `causal_forest_*.joblib` files from a source
-you trust, same as any pickle-based artifact.
+The causal forest is saved with `joblib`, because the trees of `econml` cannot be saved with `skops`:
 
 ```python
 import joblib
@@ -79,22 +75,23 @@ cf = joblib.load("causal_forest_visit/causal_forest.joblib")
 tau_hat = cf.predict(X).flatten()
 ```
 
-Each directory also has `metadata.json` with the exact train/test split size, seed, and
-feature list the model was fit with.
+A `joblib` file can execute code when it is loaded. For this reason, it should only be opened if the source is
+trusted.
 
-## Honest scope
+Each folder has a `metadata.json` file with the size of the split, the seed and the list of features.
 
-Meta-learners (Kunzel et al. 2019) and causal forests (Athey & Wager 2019) are established
-methods, not novel here. What's real: the meta-learners were implemented directly rather than
-called from a pre-built uplift library, validated against synthetic ground truth before being
-trusted on real data (where, by the fundamental problem of causal inference, no individual
-ground truth is ever available), and the evaluation metric itself was verified correct with
-dedicated tests before being relied on as the only judge.
+## Limitations
+
+Only one dataset and one train and test split were used, and no confidence intervals were calculated. The
+difference between the two models is small and could change with another split.
+
+The methods are not new. The S-learner is described by Künzel et al. (2019) and the causal forest by Athey and
+Wager (2019).
 
 ## License
 
-Apache 2.0 for code and these model weights. The underlying Criteo data is not redistributed
-here - it's already published at its source, linked above, under its own terms.
+The code and the weights are under the Apache 2.0 license. The Criteo data is not included here and has its own
+terms.
 """
 
 

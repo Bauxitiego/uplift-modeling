@@ -1,12 +1,8 @@
-"""Save/load for the trained models, using the safest format each object actually supports
-rather than one format for everything.
+"""Save and load the trained models.
 
-XGBoost's own regressors save via their native format - no pickle involved, nothing to
-disclose. The propensity model inside X-learner is a plain LogisticRegression, safe via
-skops. CausalForest's Cython-based tree internals aren't skops-compatible (checked directly:
-its __cinit__ needs constructor args skops has no way to supply), so that one piece uses
-joblib. Said plainly in the model card rather than papered over - one object in this repo
-needs a trusted-source caveat, not all of them.
+The XGBoost models use the format of the library, and the LogisticRegression of the
+X-learner uses skops. The causal forest uses joblib, because skops cannot rebuild its trees.
+A joblib file can execute code when it is loaded, and this is explained in the model card.
 """
 from __future__ import annotations
 
@@ -74,9 +70,9 @@ def load_xlearner(path: Path) -> XLearner:
 
 
 def save_causal_forest(cf, path: Path) -> None:
-    """joblib, not skops - econml's CausalForest has Cython tree internals skops cannot
-    reconstruct (verified directly, not assumed). This is the one model in the repo that
-    needs a trusted-source caveat on load, and the model card says so plainly."""
+    """Uses joblib, because skops cannot rebuild the trees of econml. The file should only
+    be loaded if the source is trusted.
+    """
     path.mkdir(parents=True, exist_ok=True)
     joblib.dump(cf, path / "causal_forest.joblib")
 

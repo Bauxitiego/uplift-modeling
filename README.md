@@ -52,13 +52,13 @@ with another split.
 ```bash
 python3.12 -m venv .venv && ./.venv/bin/pip install -r requirements.txt
 
-./.venv/bin/python scripts/gate0_synthetic_validation.py   # check on synthetic data
+./.venv/bin/python scripts/synthetic_validation.py      # check on synthetic data
 ./.venv/bin/pytest tests/                                   # metric correctness tests
 
-./.venv/bin/python scripts/cache_criteo.py                  # downloads the Criteo dataset
-./.venv/bin/python scripts/gate1_balance_check.py            # randomisation check
-./.venv/bin/python scripts/gate2_3_real_data.py               # S, T and X-learner
-./.venv/bin/python scripts/gate4_causal_forest.py               # causal forest
+./.venv/bin/python scripts/cache_criteo.py              # downloads the Criteo dataset
+./.venv/bin/python scripts/balance_check.py             # randomisation check
+./.venv/bin/python scripts/run_meta_learners.py         # S, T and X-learner
+./.venv/bin/python scripts/run_causal_forest.py         # causal forest
 ```
 
 ## Models and data
