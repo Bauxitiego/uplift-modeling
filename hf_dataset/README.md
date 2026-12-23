@@ -9,43 +9,34 @@ task_categories:
   - tabular-regression
 ---
 
-# Synthetic uplift benchmark with known ground-truth treatment effect
+# Synthetic uplift data with a known treatment effect
 
-100,000 training rows, 20,000 validation rows, generated for
-[uplift-modeling](https://github.com/Bauxitiego/uplift-modeling)'s Gate 0: checking that
-meta-learners (S/T/X-learner) actually recover a real treatment effect before trusting them
-on data where no individual ground truth is ever available - which is true of essentially
-all real causal-inference data, by the fundamental problem of causal inference (nobody
-observes both potential outcomes for the same unit).
+This dataset has 100,000 rows for training and 20,000 for validation. It was generated for the
+[uplift-modeling](https://github.com/Bauxitiego/uplift-modeling) project in order to verify that the S, T and X-learners recover a known
+treatment effect before applying them to real data.
 
-This dataset exists specifically because that real ground truth is missing everywhere else.
-`true_cate` is the exact, closed-form conditional average treatment effect used to generate
-each row - not an estimate, the actual number. Useful for validating any uplift-modeling
-implementation the same way Gate 0 validated the ones in that repo, not just this project's.
+In real data, the effect of a treatment on one person cannot be observed, because the same person cannot both
+receive it and not receive it. Here the effect of each row is known, and it is given in the column `true_cate`.
+The data can also be used to test other implementations.
 
 ## Columns
 
-| column | meaning |
+| Column | Description |
 |---|---|
-| `x0`-`x5` | six covariates, standard normal. Only `x0` and `x1` drive the treatment effect; `x2`-`x5` are pure noise a learner has to learn to ignore. |
-| `treatment` | 0 or 1, assigned by a fair coin independent of the covariates - literally randomized. |
-| `outcome` | observed outcome: baseline (nonlinear in x0, x1) plus `treatment * true_cate` plus noise. |
-| `true_cate` | the exact treatment effect for this row, a smooth sigmoid function of x0 plus a linear term in x1. Never available on real data - this is the entire point of the dataset. |
+| `x0` to `x5` | Six covariates with a standard normal distribution. The treatment effect depends only on `x0` and `x1` |
+| `treatment` | 0 or 1, assigned at random with probability 0.5 |
+| `outcome` | Observed outcome: a nonlinear function of `x0` and `x1`, plus `treatment * true_cate`, plus noise |
+| `true_cate` | Exact treatment effect of the row: a sigmoid function of `x0` plus a linear term in `x1` |
 
-## Why the effect is smooth, not a step function
+The effect is a continuous function of the covariates. An effect with a step would be easier to recover for
+models based on trees.
 
-A discontinuous treatment effect (e.g. positive above a threshold, negative below) is
-trivially recoverable by a tree-based T-learner and wouldn't test anything real. The sigmoid
-keeps the effect boundary soft, so recovering it actually requires the learner to model a
-continuous function of the covariates, not just find a split point.
+## Generation
 
-## Generation code
-
-`src/synthetic.py` in the parent repo, `generate(n, seed)`. Train uses seed 1, validation
-uses seed 2 - different seeds, not a held-out slice of the same draw, so there's no leakage
-in the usual sense (both are i.i.d. samples from the same generating process) but the split
-is real and reproducible.
+The data was generated with `generate(n, seed=seed)` in
+[`src/synthetic.py`](https://github.com/Bauxitiego/uplift-modeling/blob/main/src/synthetic.py). The seed is 1 for the training data and 2
+for the validation data.
 
 ## License
 
-Apache 2.0. Fully synthetic - no real user, ad, or personal data of any kind.
+Apache 2.0. The data is completely synthetic and does not contain personal information.
